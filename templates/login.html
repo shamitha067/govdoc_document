@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Login — GovVerify{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-left">
+        <div class="auth-brand">
+            <div class="auth-emblem">⬡</div>
+            <h1 class="auth-title">GovVerify</h1>
+            <p class="auth-subtitle">AI-Powered Document Authentication System</p>
+        </div>
+        <div class="auth-features">
+            <div class="feature-item"><span class="feat-icon">🔍</span><span>OCR Text Extraction</span></div>
+            <div class="feature-item"><span class="feat-icon">🤖</span><span>AI Fraud Detection</span></div>
+            <div class="feature-item"><span class="feat-icon">🛡️</span><span>Real-time Alerts</span></div>
+            <div class="feature-item"><span class="feat-icon">📊</span><span>Analytics Dashboard</span></div>
+        </div>
+        <div class="auth-tagline">Protecting the integrity of government documents through artificial intelligence.</div>
+    </div>
+    <div class="auth-right">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h2>Sign In</h2>
+                <p>Access the verification portal</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for cat, msg in messages %}
+                <div class="flash-msg flash-{{ cat }}">
+                    <span class="flash-icon">{% if cat == 'success' %}✓{% elif cat == 'danger' %}✕{% else %}ℹ{% endif %}</span>
+                    {{ msg }}
+                </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="your@email.gov.in" required autocomplete="email">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-with-toggle">
+                        <input type="password" id="password" name="password" placeholder="••••••••" required autocomplete="current-password">
+                        <button type="button" class="toggle-pw" onclick="togglePassword('password', this)">Show</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary btn-full">Sign In →</button>
+            </form>
+
+            <div class="auth-divider">Demo Credentials</div>
+            <div class="demo-creds">
+                <div class="demo-item" onclick="fillLogin('officer@gov.in','officer123')">
+                    <span class="demo-role">Officer</span>
+                    <span class="demo-info">officer@gov.in / officer123</span>
+                </div>
+                <div class="demo-item" onclick="fillLogin('citizen@example.com','citizen123')">
+                    <span class="demo-role">Citizen</span>
+                    <span class="demo-info">citizen@example.com / citizen123</span>
+                </div>
+            </div>
+
+            <p class="auth-switch">Don't have an account? <a href="{{ url_for('register') }}">Register here</a></p>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePassword(id, btn) {
+    const input = document.getElementById(id);
+    if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Hide';
+    } else {
+        input.type = 'password';
+        btn.textContent = 'Show';
+    }
+}
+function fillLogin(email, password) {
+    document.getElementById('email').value = email;
+    document.getElementById('password').value = password;
+}
+</script>
+{% endblock %}

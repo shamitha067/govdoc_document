@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}Upload Document — GovVerify{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Upload Document</h1>
+            <p class="page-subtitle">Submit a government document for AI verification</p>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="btn-outline">← Back</a>
+    </div>
+
+    <div class="upload-layout">
+        <div class="card upload-card">
+            <form method="POST" action="{{ url_for('upload') }}" enctype="multipart/form-data" id="uploadForm">
+                <!-- Drop Zone -->
+                <div class="drop-zone" id="dropZone">
+                    <div class="drop-content" id="dropContent">
+                        <div class="drop-icon">📁</div>
+                        <h3>Drag & Drop your document</h3>
+                        <p>or <label for="document" class="browse-link">browse files</label></p>
+                        <input type="file" id="document" name="document" accept=".png,.jpg,.jpeg,.pdf,.tiff,.bmp" hidden required>
+                        <div class="file-types">PNG · JPG · PDF · TIFF · BMP · Max 16MB</div>
+                    </div>
+                    <div class="file-preview" id="filePreview" style="display:none">
+                        <div class="preview-icon" id="previewIcon">📄</div>
+                        <div class="preview-info">
+                            <span class="preview-name" id="previewName"></span>
+                            <span class="preview-size" id="previewSize"></span>
+                        </div>
+                        <button type="button" class="preview-remove" onclick="clearFile()">✕</button>
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <button type="submit" class="btn-primary btn-full btn-large" id="submitBtn" disabled>
+                    <span id="btnText">🔍 Analyze Document</span>
+                    <span id="btnLoading" style="display:none">⏳ Analyzing...</span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Info Panel -->
+        <div class="upload-info">
+            <div class="card info-card">
+                <h3 class="info-title">Supported Documents</h3>
+                <ul class="doc-type-list">
+                    <li><span class="doc-dot"></span>Income Certificate</li>
+                    <li><span class="doc-dot"></span>Caste Certificate</li>
+                    <li><span class="doc-dot"></span>Degree Certificate</li>
+                    <li><span class="doc-dot"></span>Birth Certificate</li>
+                    <li><span class="doc-dot"></span>Domicile Certificate</li>
+                    <li><span class="doc-dot"></span>Ration Card</li>
+                </ul>
+            </div>
+
+            <div class="card info-card">
+                <h3 class="info-title">How It Works</h3>
+                <div class="steps">
+                    <div class="step"><span class="step-num">1</span><span>Upload your document</span></div>
+                    <div class="step"><span class="step-num">2</span><span>OCR extracts text</span></div>
+                    <div class="step"><span class="step-num">3</span><span>AI classifies & analyzes</span></div>
+                    <div class="step"><span class="step-num">4</span><span>Fraud score generated</span></div>
+                    <div class="step"><span class="step-num">5</span><span>Results displayed</span></div>
+                </div>
+            </div>
+
+            <div class="card info-card warn-card">
+                <h3 class="info-title">⚠️ Important Notice</h3>
+                <p class="info-text">Submitting forged or tampered documents is a criminal offence under Section 465 IPC. All submissions are logged and may be reported to authorities.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('document');
+const submitBtn = document.getElementById('submitBtn');
+
+dropZone.addEventListener('click', (e) => {
+    if (!e.target.classList.contains('preview-remove')) fileInput.click();
+});
+
+['dragover','dragenter'].forEach(ev => {
+    dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+});
+['dragleave','dragend'].forEach(ev => {
+    dropZone.addEventListener(ev, () => dropZone.classList.remove('drag-over'));
+});
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) setFile(files[0]);
+});
+
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) setFile(e.target.files[0]);
+});
+
+function setFile(file) {
+    const allowed = ['image/png','image/jpeg','image/jpg','image/tiff','image/bmp','application/pdf'];
+    if (!allowed.includes(file.type) && !file.name.match(/\.(pdf|png|jpg|jpeg|tiff|bmp)$/i)) {
+        alert('Invalid file type. Please upload PNG, JPG, PDF, TIFF, or BMP.');
+        return;
+    }
+    if (file.size > 16 * 1024 * 1024) {
+        alert('File too large. Max size is 16MB.');
+        return;
+    }
+    document.getElementById('dropContent').style.display = 'none';
+    const preview = document.getElementById('filePreview');
+    preview.style.display = 'flex';
+    document.getElementById('previewName').textContent = file.name;
+    document.getElementById('previewSize').textContent = formatSize(file.size);
+    document.getElementById('previewIcon').textContent = file.type === 'application/pdf' ? '📕' : '🖼️';
+    submitBtn.disabled = false;
+}
+
+function clearFile() {
+    fileInput.value = '';
+    document.getElementById('dropContent').style.display = 'block';
+    document.getElementById('filePreview').style.display = 'none';
+    submitBtn.disabled = true;
+}
+
+function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+    return (bytes/(1024*1024)).toFixed(1) + ' MB';
+}
+
+document.getElementById('uploadForm').addEventListener('submit', (e) => {
+    document.getElementById('btnText').style.display = 'none';
+    document.getElementById('btnLoading').style.display = 'inline';
+    submitBtn.disabled = true;
+});
+</script>
+{% endblock %}

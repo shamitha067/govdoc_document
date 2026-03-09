@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — GovVerify{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">
+                {% if user.role == 'officer' %}Officer Dashboard{% else %}My Dashboard{% endif %}
+            </h1>
+            <p class="page-subtitle">Welcome back, {{ user.name }} · {{ user.role|capitalize }}</p>
+        </div>
+        <a href="{{ url_for('upload') }}" class="btn-primary">+ Upload Document</a>
+    </div>
+
+    {% if user.role == 'officer' %}
+    <!-- Stats Row -->
+    <div class="stats-grid">
+        <div class="stat-card stat-total">
+            <div class="stat-icon">📄</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ total_docs }}</div>
+                <div class="stat-label">Total Documents</div>
+            </div>
+        </div>
+        <div class="stat-card stat-verified">
+            <div class="stat-icon">✅</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ verified_docs }}</div>
+                <div class="stat-label">Verified</div>
+            </div>
+        </div>
+        <div class="stat-card stat-suspicious">
+            <div class="stat-icon">⚠️</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ suspicious_docs }}</div>
+                <div class="stat-label">Suspicious</div>
+            </div>
+        </div>
+        <div class="stat-card stat-pending">
+            <div class="stat-icon">⏳</div>
+            <div class="stat-content">
+                <div class="stat-value">{{ pending_docs }}</div>
+                <div class="stat-label">Pending</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts + Notifications Row -->
+    <div class="dashboard-row">
+        <div class="card chart-card">
+            <div class="card-header">
+                <h3>Fraud Detection Trend</h3>
+                <span class="card-badge">Last 7 days</span>
+            </div>
+            <canvas id="trendChart" height="200"></canvas>
+        </div>
+
+        <div class="card notif-card">
+            <div class="card-header">
+                <h3>Fraud Alerts</h3>
+                {% if notifications %}
+                <button class="btn-sm" onclick="markAllRead()">Mark all read</button>
+                {% endif %}
+            </div>
+            <div class="notif-list">
+                {% if notifications %}
+                    {% for notif in notifications %}
+                    <div class="notif-item {% if notif.status == 'unread' %}notif-unread{% endif %}" id="notif-{{ notif.id }}">
+                        <div class="notif-dot"></div>
+                        <div class="notif-body">
+                            <p class="notif-msg">{{ notif.message }}</p>
+                            <span class="notif-time">{{ notif.created_at.strftime('%d %b %Y, %H:%M') }}</span>
+                        </div>
+                        {% if notif.status == 'unread' %}
+                        <button class="notif-read-btn" onclick="markRead({{ notif.id }})">✓</button>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state">
+                        <div class="empty-icon">🔕</div>
+                        <p>No alerts yet</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Documents Table -->
+    <div class="card">
+        <div class="card-header">
+            <h3>Recent Submissions</h3>
+            <a href="{{ url_for('documents') }}" class="btn-link">View all →</a>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>File</th>
+                        <th>Type</th>
+                        <th>Uploaded By</th>
+                        <th>Date</th>
+                        <th>Fraud Score</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in recent_docs %}
+                    <tr>
+                        <td><code>#{{ doc.id }}</code></td>
+                        <td class="filename-cell">{{ doc.original_filename[:30] }}{% if doc.original_filename|length > 30 %}…{% endif %}</td>
+                        <td>{{ doc.document_type or '—' }}</td>
+                        <td>{{ doc.owner.name }}</td>
+                        <td>{{ doc.upload_date.strftime('%d %b %Y') }}</td>
+                        <td>
+                            <div class="score-bar-wrap">
+                                <div class="score-bar" style="width: {{ doc.fraud_score }}%; background: {% if doc.fraud_score >= 70 %}#ef4444{% elif doc.fraud_score >= 40 %}#f59e0b{% else %}#22c55e{% endif %}"></div>
+                                <span class="score-text">{{ doc.fraud_score|round(1) }}%</span>
+                            </div>
+                        </td>
+                        <td><span class="status-badge status-{{ doc.status }}">{{ doc.status|capitalize }}</span></td>
+                        <td><a href="{{ url_for('results', doc_id=doc.id) }}" class="btn-xs">View</a></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="8" class="empty-row">No documents uploaded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Citizen Dashboard -->
+    <div class="citizen-hero">
+        <div class="hero-content">
+            <div class="hero-icon">📋</div>
+            <h2>Upload a Document</h2>
+            <p>Submit your government documents for instant AI-powered verification and fraud detection.</p>
+            <a href="{{ url_for('upload') }}" class="btn-primary btn-large">Upload Document →</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>My Documents</h3>
+            <span class="card-badge">{{ my_docs|length }} total</span>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Type</th>
+                        <th>Date</th>
+                        <th>Fraud Score</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in my_docs %}
+                    <tr>
+                        <td>{{ doc.original_filename[:35] }}{% if doc.original_filename|length > 35 %}…{% endif %}</td>
+                        <td>{{ doc.document_type or '—' }}</td>
+                        <td>{{ doc.upload_date.strftime('%d %b %Y, %H:%M') }}</td>
+                        <td>
+                            <div class="score-bar-wrap">
+                                <div class="score-bar" style="width: {{ doc.fraud_score }}%; background: {% if doc.fraud_score >= 70 %}#ef4444{% elif doc.fraud_score >= 40 %}#f59e0b{% else %}#22c55e{% endif %}"></div>
+                                <span class="score-text">{{ doc.fraud_score|round(1) }}%</span>
+                            </div>
+                        </td>
+                        <td><span class="status-badge status-{{ doc.status }}">{{ doc.status|capitalize }}</span></td>
+                        <td><a href="{{ url_for('results', doc_id=doc.id) }}" class="btn-xs">View</a></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="empty-row">No documents uploaded yet. <a href="{{ url_for('upload') }}">Upload your first document →</a></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if user.role == 'officer' %}
+<script>
+const ctx = document.getElementById('trendChart').getContext('2d');
+new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: {{ trend_labels|safe }},
+        datasets: [
+            {
+                label: 'Total',
+                data: {{ trend_total|safe }},
+                borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59,130,246,0.08)',
+                tension: 0.4, fill: true, pointRadius: 4
+            },
+            {
+                label: 'Suspicious',
+                data: {{ trend_suspicious|safe }},
+                borderColor: '#ef4444',
+                backgroundColor: 'rgba(239,68,68,0.08)',
+                tension: 0.4, fill: true, pointRadius: 4
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: 'top', labels: { color: '#94a3b8' } } },
+        scales: {
+            x: { ticks: { color: '#64748b' }, grid: { color: '#1e293b' } },
+            y: { ticks: { color: '#64748b' }, grid: { color: '#1e293b' } }
+        }
+    }
+});
+
+function markRead(id) {
+    fetch(`/api/notifications/mark-read/${id}`, { method: 'POST' })
+        .then(() => {
+            const el = document.getElementById(`notif-${id}`);
+            el.classList.remove('notif-unread');
+            el.querySelector('.notif-read-btn')?.remove();
+        });
+}
+
+function markAllRead() {
+    fetch('/api/notifications/mark-all-read', { method: 'POST' })
+        .then(() => {
+            document.querySelectorAll('.notif-unread').forEach(el => el.classList.remove('notif-unread'));
+            document.querySelectorAll('.notif-read-btn').forEach(btn => btn.remove());
+        });
+}
+</script>
+{% endif %}
+{% endblock %}

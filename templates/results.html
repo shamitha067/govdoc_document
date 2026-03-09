@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Results — GovVerify{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Verification Results</h1>
+            <p class="page-subtitle">Document #{{ document.id }} — {{ document.original_filename }}</p>
+        </div>
+        <div class="header-actions">
+            <a href="{{ url_for('upload') }}" class="btn-outline">+ New Upload</a>
+            <a href="{{ url_for('dashboard') }}" class="btn-outline">← Dashboard</a>
+        </div>
+    </div>
+
+    <!-- Fraud Alert Banner -->
+    {% if document.status == 'suspicious' %}
+    <div class="fraud-banner">
+        <div class="fraud-banner-icon">⚠️</div>
+        <div class="fraud-banner-text">
+            <strong>FRAUD ALERT:</strong> This document appears to be tampered or suspicious. Manual verification required.
+        </div>
+        <div class="fraud-score-large">{{ document.fraud_score|round(1) }}%</div>
+    </div>
+    {% else %}
+    <div class="verified-banner">
+        <div class="verified-banner-icon">✅</div>
+        <div class="verified-banner-text">
+            <strong>VERIFIED:</strong> This document appears authentic. Fraud score is within acceptable limits.
+        </div>
+        <div class="verified-score-large">{{ document.fraud_score|round(1) }}%</div>
+    </div>
+    {% endif %}
+
+    <div class="results-grid">
+        <!-- Left Column: Summary -->
+        <div class="results-left">
+            <div class="card result-summary-card">
+                <div class="result-status-ring {% if document.status == 'suspicious' %}ring-suspicious{% else %}ring-verified{% endif %}">
+                    <div class="ring-inner">
+                        <div class="ring-score">{{ document.fraud_score|round(0)|int }}%</div>
+                        <div class="ring-label">Fraud Score</div>
+                    </div>
+                </div>
+
+                <div class="result-fields">
+                    <div class="result-field">
+                        <span class="rf-label">Document Type</span>
+                        <span class="rf-value">{{ document.document_type or 'Unknown' }}</span>
+                    </div>
+                    <div class="result-field">
+                        <span class="rf-label">Status</span>
+                        <span class="status-badge status-{{ document.status }}">{{ document.status|capitalize }}</span>
+                    </div>
+                    <div class="result-field">
+                        <span class="rf-label">Upload Date</span>
+                        <span class="rf-value">{{ document.upload_date.strftime('%d %b %Y, %H:%M') }}</span>
+                    </div>
+                    {% if fraud_details.classification_confidence %}
+                    <div class="result-field">
+                        <span class="rf-label">Classification Confidence</span>
+                        <span class="rf-value">{{ fraud_details.classification_confidence }}%</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="recommendation-box {% if document.fraud_score >= 70 %}rec-danger{% elif document.fraud_score >= 40 %}rec-warning{% else %}rec-success{% endif %}">
+                    <span class="rec-icon">💡</span>
+                    <p>{{ fraud_details.recommendation or 'Analysis complete.' }}</p>
+                </div>
+            </div>
+
+            <!-- Fraud Detail Checks -->
+            <div class="card checks-card">
+                <h3 class="card-title">Fraud Analysis Checks</h3>
+
+                <div class="check-item">
+                    <div class="check-label">
+                        <span>Suspicious Patterns</span>
+                        <span class="check-badge {% if fraud_details.suspicious_patterns %}badge-fail{% else %}badge-pass{% endif %}">
+                            {% if fraud_details.suspicious_patterns %}{{ fraud_details.suspicious_patterns|length }} Found{% else %}Clear{% endif %}
+                        </span>
+                    </div>
+                    {% if fraud_details.suspicious_patterns %}
+                    <ul class="check-issues">
+                        {% for p in fraud_details.suspicious_patterns %}<li>{{ p }}</li>{% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+
+                <div class="check-item">
+                    <div class="check-label">
+                        <span>Required Fields</span>
+                        <span class="check-badge {% if fraud_details.missing_fields %}badge-warn{% else %}badge-pass{% endif %}">
+                            {% if fraud_details.missing_fields %}{{ fraud_details.missing_fields|length }} Missing{% else %}All Present{% endif %}
+                        </span>
+                    </div>
+                    {% if fraud_details.missing_fields %}
+                    <ul class="check-issues">
+                        {% for f in fraud_details.missing_fields %}<li>{{ f }}</li>{% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+
+                <div class="check-item">
+                    <div class="check-label">
+                        <span>Income Values</span>
+                        <span class="check-badge {% if fraud_details.income_issues %}badge-fail{% else %}badge-pass{% endif %}">
+                            {% if fraud_details.income_issues %}Anomalies{% else %}Normal{% endif %}
+                        </span>
+                    </div>
+                    {% if fraud_details.income_issues %}
+                    <ul class="check-issues">
+                        {% for i in fraud_details.income_issues %}<li>{{ i }}</li>{% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+
+                <div class="check-item">
+                    <div class="check-label">
+                        <span>Date Validation</span>
+                        <span class="check-badge {% if fraud_details.date_issues %}badge-warn{% else %}badge-pass{% endif %}">
+                            {% if fraud_details.date_issues %}Issues{% else %}Valid{% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="check-item">
+                    <div class="check-label">
+                        <span>Layout Consistency</span>
+                        <span class="check-badge {% if fraud_details.layout_issues %}badge-warn{% else %}badge-pass{% endif %}">
+                            {% if fraud_details.layout_issues %}Issues{% else %}Normal{% endif %}
+                        </span>
+                    </div>
+                    {% if fraud_details.layout_issues %}
+                    <ul class="check-issues">
+                        {% for l in fraud_details.layout_issues %}<li>{{ l }}</li>{% endfor %}
+                    </ul>
+                    {% endif %}
+                </div>
+
+                <div class="check-item">
+                    <div class="check-label">
+                        <span>Duplicate Detection</span>
+                        <span class="check-badge {% if fraud_details.duplicate %}badge-fail{% else %}badge-pass{% endif %}">
+                            {% if fraud_details.duplicate %}DUPLICATE{% else %}Unique{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Extracted Text -->
+        <div class="results-right">
+            <div class="card ocr-card">
+                <div class="card-header">
+                    <h3>Extracted Text (OCR)</h3>
+                    <button class="btn-sm" onclick="copyText()">Copy</button>
+                </div>
+                <pre class="ocr-text" id="ocrText">{{ document.extracted_text or 'No text could be extracted from this document.' }}</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function copyText() {
+    const text = document.getElementById('ocrText').textContent;
+    navigator.clipboard.writeText(text).then(() => {
+        const btn = document.querySelector('.btn-sm');
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = 'Copy', 2000);
+    });
+}
+</script>
+{% endblock %}

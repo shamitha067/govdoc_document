@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}GovVerify — Document Authentication System{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    {% if session.user_id %}
+    <nav class="navbar">
+        <div class="nav-brand">
+            <div class="brand-emblem">⬡</div>
+            <div class="brand-text">
+                <span class="brand-name">GovVerify</span>
+                <span class="brand-sub">Document Authentication</span>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
+            <a href="{{ url_for('upload') }}" class="nav-link {% if request.endpoint == 'upload' %}active{% endif %}">Upload</a>
+            <a href="{{ url_for('documents') }}" class="nav-link {% if request.endpoint == 'documents' %}active{% endif %}">Documents</a>
+        </div>
+        <div class="nav-right">
+            {% if unread_count is defined and unread_count > 0 %}
+            <div class="notif-bell">
+                <span class="bell-icon">🔔</span>
+                <span class="notif-badge">{{ unread_count }}</span>
+            </div>
+            {% endif %}
+            <div class="user-chip">
+                <div class="user-avatar">{{ session.user_name[0].upper() }}</div>
+                <div class="user-info">
+                    <span class="user-name-text">{{ session.user_name }}</span>
+                    <span class="role-badge role-{{ session.role }}">{{ session.role }}</span>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}" class="btn-logout">Logout</a>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+            {% for cat, msg in messages %}
+            <div class="flash-msg flash-{{ cat }}">
+                <span class="flash-icon">{% if cat == 'success' %}✓{% elif cat == 'danger' %}✕{% elif cat == 'warning' %}⚠{% else %}ℹ{% endif %}</span>
+                {{ msg }}
+                <button class="flash-close" onclick="this.parentElement.remove()">×</button>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

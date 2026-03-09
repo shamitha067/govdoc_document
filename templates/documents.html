@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Documents — GovVerify{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">{% if user.role == 'officer' %}All Documents{% else %}My Documents{% endif %}</h1>
+            <p class="page-subtitle">{{ docs|length }} document{{ 's' if docs|length != 1 }}</p>
+        </div>
+        <a href="{{ url_for('upload') }}" class="btn-primary">+ Upload</a>
+    </div>
+
+    <div class="card">
+        {% if docs %}
+        <div class="filter-bar">
+            <input type="text" id="searchInput" placeholder="Search by filename or type..." class="filter-input" onkeyup="filterTable()">
+            <select id="statusFilter" class="filter-select" onchange="filterTable()">
+                <option value="">All Status</option>
+                <option value="verified">Verified</option>
+                <option value="suspicious">Suspicious</option>
+                <option value="pending">Pending</option>
+            </select>
+        </div>
+        <div class="table-wrap">
+            <table class="data-table" id="docsTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Filename</th>
+                        <th>Document Type</th>
+                        {% if user.role == 'officer' %}<th>Submitted By</th>{% endif %}
+                        <th>Upload Date</th>
+                        <th>Fraud Score</th>
+                        <th>Status</th>
+                        <th>View</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in docs %}
+                    <tr class="doc-row" data-status="{{ doc.status }}" data-text="{{ doc.original_filename|lower }} {{ (doc.document_type or '')|lower }}">
+                        <td><code>#{{ doc.id }}</code></td>
+                        <td>{{ doc.original_filename[:40] }}{% if doc.original_filename|length > 40 %}…{% endif %}</td>
+                        <td>{{ doc.document_type or '—' }}</td>
+                        {% if user.role == 'officer' %}<td>{{ doc.owner.name }}</td>{% endif %}
+                        <td>{{ doc.upload_date.strftime('%d %b %Y') }}</td>
+                        <td>
+                            <div class="score-bar-wrap">
+                                <div class="score-bar" style="width:{{ doc.fraud_score }}%; background: {% if doc.fraud_score >= 70 %}#ef4444{% elif doc.fraud_score >= 40 %}#f59e0b{% else %}#22c55e{% endif %}"></div>
+                                <span class="score-text">{{ doc.fraud_score|round(1) }}%</span>
+                            </div>
+                        </td>
+                        <td><span class="status-badge status-{{ doc.status }}">{{ doc.status|capitalize }}</span></td>
+                        <td><a href="{{ url_for('results', doc_id=doc.id) }}" class="btn-xs">Results →</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state large-empty">
+            <div class="empty-icon">📭</div>
+            <h3>No documents yet</h3>
+            <p>Upload your first government document to get started.</p>
+            <a href="{{ url_for('upload') }}" class="btn-primary">Upload Document</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function filterTable() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const status = document.getElementById('statusFilter').value;
+    document.querySelectorAll('.doc-row').forEach(row => {
+        const text = row.dataset.text;
+        const rowStatus = row.dataset.status;
+        const matchSearch = !search || text.includes(search);
+        const matchStatus = !status || rowStatus === status;
+        row.style.display = (matchSearch && matchStatus) ? '' : 'none';
+    });
+}
+</script>
+{% endblock %}

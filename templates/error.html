@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Error {{ error_code }} — GovVerify{% endblock %}
+
+{% block content %}
+<div class="error-page">
+    <div class="error-code">{{ error_code }}</div>
+    <h2 class="error-message">{{ message }}</h2>
+    <a href="{{ url_for('dashboard') }}" class="btn-primary">← Back to Dashboard</a>
+</div>
+{% endblock %}

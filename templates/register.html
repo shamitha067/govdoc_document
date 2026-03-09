@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Register — GovVerify{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+    <div class="auth-left">
+        <div class="auth-brand">
+            <div class="auth-emblem">⬡</div>
+            <h1 class="auth-title">GovVerify</h1>
+            <p class="auth-subtitle">Create Your Account</p>
+        </div>
+        <div class="auth-features">
+            <div class="feature-item"><span class="feat-icon">👤</span><span>Citizen Portal</span></div>
+            <div class="feature-item"><span class="feat-icon">🏛️</span><span>Officer Dashboard</span></div>
+            <div class="feature-item"><span class="feat-icon">🔒</span><span>Secure & Private</span></div>
+            <div class="feature-item"><span class="feat-icon">⚡</span><span>Instant Analysis</span></div>
+        </div>
+        <div class="auth-tagline">Join the national document verification network.</div>
+    </div>
+    <div class="auth-right">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h2>Register</h2>
+                <p>Create a new verification account</p>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for cat, msg in messages %}
+                <div class="flash-msg flash-{{ cat }}">
+                    <span>{{ msg }}</span>
+                </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" placeholder="Your full name" required minlength="2">
+                </div>
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-with-toggle">
+                        <input type="password" id="password" name="password" placeholder="Min. 6 characters" required minlength="6">
+                        <button type="button" class="toggle-pw" onclick="togglePassword('password', this)">Show</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" placeholder="Repeat your password" required>
+                </div>
+                <div class="form-group">
+                    <label>Account Type</label>
+                    <div class="role-selector">
+                        <label class="role-option">
+                            <input type="radio" name="role" value="citizen" checked>
+                            <div class="role-card">
+                                <div class="role-icon">👤</div>
+                                <div class="role-label">Citizen</div>
+                                <div class="role-desc">Upload & verify documents</div>
+                            </div>
+                        </label>
+                        <label class="role-option">
+                            <input type="radio" name="role" value="officer">
+                            <div class="role-card">
+                                <div class="role-icon">🏛️</div>
+                                <div class="role-label">Officer</div>
+                                <div class="role-desc">Monitor fraud alerts</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+                <button type="submit" class="btn-primary btn-full">Create Account →</button>
+            </form>
+
+            <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Sign in here</a></p>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePassword(id, btn) {
+    const input = document.getElementById(id);
+    if (input.type === 'password') { input.type = 'text'; btn.textContent = 'Hide'; }
+    else { input.type = 'password'; btn.textContent = 'Show'; }
+}
+</script>
+{% endblock %}
